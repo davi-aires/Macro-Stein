@@ -1,6 +1,6 @@
 # Macros para Stein GFX
 
-Adaptação do **Macro / Keybind Mod 0.11.4** para Minecraft 1.8.9 com **Stein Loader 0.1.27**, **Stein Bridge 0.1.21** e **Stein GFX ativado**.
+Adaptação do **Macro / Keybind Mod 0.11.4** para Minecraft 1.8.9 com **Stein Loader 0.2.0**, **Stein Bridge 0.1.32** e **Stein GFX ativado**.
 
 - Teclado e mouse integrados às filas de eventos do launcher novo.
 - Fontes, cores, editor, seleção de texto e ícones renderizados com GFX.
@@ -23,7 +23,7 @@ https://github.com/davi-aires/Macro-Stein/releases/latest/download/steinmods.jso
 
 O índice inclui a versão, o Loader mínimo e o SHA256 do arquivo. O `modId` continua sendo `macros`, preservando a identificação do mod original. Se uma fonte oficial fornecer esse mesmo `modId`, o Client dará prioridade à versão oficial, conforme o [guia do SDK](https://github.com/Stein-Project/sdk#publishing-your-mod).
 
-A versão **1.0.1** identifica esta adaptação; o interpretador continua sendo o Macro / Keybind Mod **0.11.4**. O pacote exige Loader **0.1.27** ou superior e foi validado com Bridge **0.1.21**. Versões futuras do motor precisam de nova validação.
+A versão **1.0.2** identifica esta adaptação; o interpretador continua sendo o Macro / Keybind Mod **0.11.4**. O pacote exige Loader **0.2.0** ou superior e foi validado com Bridge **0.1.32**. Versões futuras do motor precisam de nova validação.
 
 ## Compilar
 
@@ -67,7 +67,7 @@ Para testar as telas em uma instância isolada:
 python scripts/test_launch.py --game-dir "CAMINHO/DA/.steinclient" --probe --gl-debug
 ```
 
-O teste abre uma janela temporária e a encerra ao concluir. Usa as bibliotecas e os assets da instalação, carrega somente o Macros e o probe em `build/test-gfx-true-*` e usa um perfil de teste sem autenticação. Não abre mundos nem usa a sessão da instância principal. Logs e capturas ficam nessa pasta de build.
+O teste abre uma janela temporária e a encerra ao concluir. Usa as bibliotecas e os assets da instalação, carrega somente o Macros e o probe em `build/test-gfx-true-*` e usa um perfil de teste sem autenticação. Não abre mundos nem usa a sessão da instância principal. Os logs ficam nessa pasta de build.
 
 Verificações: três controles extras do Macros, clique real em **Macro Settings...**, tela de atribuições, editor, seleção, botão de parar e execução de uma macro `SET` pelo interpretador original e seletor de itens `$$i:d` com ícones. Não testa permissões ou comandos de servidores.
 
@@ -83,7 +83,7 @@ docs/               detalhes técnicos e validação
 changelog/          histórico da adaptação
 ```
 
-Veja [a arquitetura](docs/architecture.md) e [o histórico da versão atual](changelog/1.0.1.pt_BR.md).
+Veja [a arquitetura](docs/architecture.md) e [o histórico da versão atual](changelog/1.0.2.pt_BR.md).
 
 ## Contribuir
 

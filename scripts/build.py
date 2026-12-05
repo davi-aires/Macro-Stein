@@ -85,6 +85,7 @@ def main():
                 "-d", destination, "-cp", os.pathsep.join(map(str, classpath)), *sources)
 
         asm = [deps["asm-9.8.jar"], deps["asm-tree-9.8.jar"]]
+        asm.append(next(path for path in cp if path.name.startswith("steinloader-")))
         patchers = work / "patchers"
         compile_java(sorted((ROOT / "src/patcher/java").glob("*.java")), patchers, asm)
         patch_cp = os.pathsep.join(map(str, [patchers] + asm))
@@ -97,7 +98,7 @@ def main():
                 inputs / "com/litemod/Svg7Input.class")
         gfx = work / "gfx"
         compile_java([ROOT / "src/main/java" / name for name in
-                      ["Svg7Graphics.java", "Svg7Logic.java", "Svg7Reflect.java"]], gfx, cp + [intermediate])
+                      ["Svg7Graphics.java", "Svg7Draw.java", "Svg7Reflect.java", "Svg7Entry.java"]], gfx, cp + [intermediate])
         artifact = work / "Macros.steinmod"
         run(java, "-cp", patch_cp, "PatchMacrosGfx", intermediate, artifact, gfx)
         # The distribution manifest describes this adaptation, not the older base.
@@ -116,13 +117,13 @@ def main():
         with zipfile.ZipFile(work / "MigrationProbe.steinmod", "w", zipfile.ZIP_DEFLATED) as archive:
             archive.write(tests / "com/litemod/test/MigrationProbe.class", "com/litemod/test/MigrationProbe.class")
             archive.writestr("steinmod.json", json.dumps(dict(id="zz_migration_probe", name="Migration Test",
-                              version="1.0", entry="com.litemod.test.MigrationProbe", loader="0.1.27")))
+                              version="1.0", entry="com.litemod.test.MigrationProbe", loader="0.2.0")))
         for name in ["Macros.steinmod", "MigrationProbe.steinmod"]:
             shutil.copy2(work / name, libraries / name)
         report = dict(input_sha256=hashlib.sha256(original.read_bytes()).hexdigest(),
                       output_sha256=hashlib.sha256(artifact.read_bytes()).hexdigest(),
                       input_already_adapted=input_patched,
-                      tested=dict(minecraft="1.8.9", loader="0.1.27", bridge="0.1.21"))
+                      tested=dict(minecraft="1.8.9", loader="0.2.0", bridge="0.1.32"))
         (build / "build-report.json").write_text(json.dumps(report, indent=2) + "\n")
     print("Build e testes concluídos:", libraries / "Macros.steinmod")
     print("Probe somente para testes:", libraries / "MigrationProbe.steinmod")

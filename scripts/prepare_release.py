@@ -15,7 +15,7 @@ def prepare(artifact, output, repository, notes):
         raise ValueError("Repositório deve ter o formato dono/nome")
     with zipfile.ZipFile(artifact) as archive:
         manifest = json.loads(archive.read("steinmod.json"))
-        if manifest.get("id") != "macros" or manifest.get("entry") != "com.litemod.MacroBridge":
+        if manifest.get("id") != "macros" or manifest.get("entry") not in {"com.litemod.MacroBridge", "Svg7Entry"}:
             raise ValueError("O pacote não é o Macros; não publique o MigrationProbe")
         version = manifest.get("version", "")
         loader = manifest.get("loader", "")

@@ -1,33 +1,33 @@
 package com.litemod.test;
 
 import dev.xavier.stein.loader.api.SteinMod;
-import dev.xavier.stein.bridge.core.Win;
-import dev.xavier.stein.gfx.gl.SteinGlFrame;
-import java.awt.image.BufferedImage;
 import java.io.File;
 import java.lang.reflect.Field;
-import java.nio.ByteBuffer;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
-import javax.imageio.ImageIO;
-import org.lwjgl.opengl.GL11;
 
 /** Test-only mod: opens Macros screens without touching an existing world. */
 public final class MigrationProbe implements SteinMod {
+    public MigrationProbe() {
+        dev.xavier.stein.loader.api.event.Events.on(dev.xavier.stein.loader.api.event.ClientTick.End.class,
+            event -> onTickEnd());
+        dev.xavier.stein.loader.api.event.Events.on(dev.xavier.stein.loader.api.event.ScreenDraw.Post.class,
+            event -> afterDrawScreen(event.screen(), event.mouseX(), event.mouseY(), event.partialTicks()));
+    }
     private int ticks;
     private boolean bindingShot, editorShot, overlayShot, controlsShot, itemPromptShot;
     public void onTickEnd() {
         ticks++;
         if (ticks != 10 && ticks != 30 && ticks != 40 && ticks != 100 && ticks != 120 && ticks != 160 && ticks != 180 && ticks != 220) return;
         try {
-            Class<?> mcClass = Class.forName("ave");
+            Class<?> mcClass = find("ave");
             Object mc = mcClass.getMethod("A").invoke(null);
             if (ticks == 10) {
-                Object core = Class.forName("net.eq2online.macros.core.MacroModCore").getMethod("getInstance").invoke(null);
+                Object core = find("net.eq2online.macros.core.MacroModCore").getMethod("getInstance").invoke(null);
                 core.getClass().getMethod("enableScrollToButtons").invoke(core);
-                Object screen = Class.forName("ayj").getConstructor(Class.forName("axu"), Class.forName("avh"))
+                Object screen = find("ayj").getConstructor(find("axu"), find("avh"))
                     .newInstance(null, mcClass.getField("t").get(mc));
-                mcClass.getMethod("a", Class.forName("axu")).invoke(mc, screen);
+                mcClass.getMethod("a", find("axu")).invoke(mc, screen);
             } else if (ticks == 30) {
                 Object screen = mcClass.getField("m").get(mc);
                 Object list = privateField("keyBindingList", screen);
@@ -55,31 +55,31 @@ public final class MigrationProbe implements SteinMod {
             } else if (ticks == 100) {
                 File script = new File("migration-render-test.txt");
                 Files.write(script.toPath(), ("// SVG7 syntax, colors and selection\nSET(#svg7_migration,42);\nIF(#svg7_migration = 42);\n  SET(&message,\"Macros + Stein GFX\");\nENDIF;\n").getBytes(StandardCharsets.UTF_8));
-                Class<?> context = Class.forName("net.eq2online.macros.scripting.parser.ScriptContext");
+                Class<?> context = find("net.eq2online.macros.scripting.parser.ScriptContext");
                 Object main = context.getField("MAIN").get(null);
                 Object parent = mcClass.getField("m").get(mc);
-                Object screen = Class.forName("net.eq2online.macros.gui.screens.GuiEditTextFile")
-                    .getConstructor(Class.forName("net.eq2online.macros.gui.shared.GuiScreenEx"), File.class, context)
+                Object screen = find("net.eq2online.macros.gui.screens.GuiEditTextFile")
+                    .getConstructor(find("net.eq2online.macros.gui.shared.GuiScreenEx"), File.class, context)
                     .newInstance(parent, script, main);
-                mcClass.getMethod("a", Class.forName("axu")).invoke(mc, screen);
+                mcClass.getMethod("a", find("axu")).invoke(mc, screen);
                 System.out.println("[migration-test] Script editor opened");
-                Object manager = Class.forName("net.eq2online.macros.core.MacroModCore").getMethod("getMacroManager").invoke(null);
+                Object manager = find("net.eq2online.macros.core.MacroModCore").getMethod("getMacroManager").invoke(null);
                 Object template = manager.getClass().getMethod("createLooseTemplate", String.class, String.class)
                     .invoke(manager, "$${SET(#svg7_migration,42);}$$", "svg7-migration-test");
                 manager.getClass().getMethod("playMacro", template.getClass(), boolean.class, context,
-                    Class.forName("net.eq2online.macros.scripting.api.IVariableProvider"), boolean.class)
+                    find("net.eq2online.macros.scripting.api.IVariableProvider"), boolean.class)
                     .invoke(manager, template, false, main, null, true);
                 Object value = template.getClass().getMethod("getCounter", String.class).invoke(template, "svg7_migration");
                 if (!Integer.valueOf(42).equals(value)) throw new AssertionError("Script did not execute SET: " + value);
                 System.out.println("[migration-test] Original macro interpreter executed SET successfully");
             } else if (ticks == 120) {
                 Object screen = mcClass.getField("m").get(mc);
-                Field field = Class.forName("net.eq2online.macros.gui.screens.GuiEditText").getDeclaredField("textEditor");
+                Field field = find("net.eq2online.macros.gui.screens.GuiEditText").getDeclaredField("textEditor");
                 field.setAccessible(true);
                 Object editor = field.get(screen);
                 editor.getClass().getMethod("keyTyped", char.class, int.class).invoke(editor, '\u0001', 30);
             } else if (ticks == 160) {
-                Class<?> targetType = Class.forName("net.eq2online.macros.interfaces.IMacroParamTarget");
+                Class<?> targetType = find("net.eq2online.macros.interfaces.IMacroParamTarget");
                 final Object[] params = new Object[1];
                 Object target = java.lang.reflect.Proxy.newProxyInstance(targetType.getClassLoader(), new Class<?>[]{targetType},
                     (proxy, method, arguments) -> {
@@ -91,10 +91,10 @@ public final class MigrationProbe implements SteinMod {
                             return params[0].getClass().getMethod(method.getName()).invoke(params[0]);
                         return null;
                     });
-                params[0] = Class.forName("net.eq2online.macros.core.MacroParams").getConstructor(targetType).newInstance(target);
+                params[0] = find("net.eq2online.macros.core.MacroParams").getConstructor(targetType).newInstance(target);
                 params[0].getClass().getMethod("evaluateParams").invoke(params[0]);
-                Object screen = Class.forName("net.eq2online.macros.gui.screens.GuiMacroParam").getConstructor(targetType).newInstance(target);
-                mcClass.getMethod("a", Class.forName("axu")).invoke(mc, screen);
+                Object screen = find("net.eq2online.macros.gui.screens.GuiMacroParam").getConstructor(targetType).newInstance(target);
+                mcClass.getMethod("a", find("axu")).invoke(mc, screen);
             } else if (ticks == 180) {
                 Object screen = mcClass.getField("m").get(mc);
                 if (screen == null || !screen.getClass().getSimpleName().equals("GuiMacroParam"))
@@ -122,11 +122,11 @@ public final class MigrationProbe implements SteinMod {
                 screenshot("macros-bindings.png"); bindingShot = true;
             }
             if (ticks >= 85 && ticks < 100 && !overlayShot) {
-                Class<?> mcClass = Class.forName("ave");
+                Class<?> mcClass = find("ave");
                 Object mc = mcClass.getMethod("A").invoke(null);
                 Object font = mcClass.getField("k").get(mc);
-                Class.forName("net.eq2online.macros.gui.screens.GuiMacroModOverlay")
-                    .getMethod("drawStatusLine", Class.forName("avn"), String.class, int.class, int.class,
+                find("net.eq2online.macros.gui.screens.GuiMacroModOverlay")
+                    .getMethod("drawStatusLine", find("avn"), String.class, int.class, int.class,
                         int.class, int.class, boolean.class)
                     .invoke(null, font, "Macro stop button", 20, 30, 22, 31, true);
                 screenshot("macros-overlay.png"); overlayShot = true;
@@ -148,24 +148,17 @@ public final class MigrationProbe implements SteinMod {
         }
     }
 
+    private static Class<?> find(String name) throws ClassNotFoundException {
+        ClassLoader loader = Thread.currentThread().getContextClassLoader();
+        return Class.forName(name, true, loader);
+    }
+
     private static Object privateField(String name, Object instance) throws Exception {
-        Object accessor = Class.forName("net.eq2online.macros.compatibility.PrivateFields").getField(name).get(null);
+        Object accessor = find("net.eq2online.macros.compatibility.PrivateFields").getField(name).get(null);
         return accessor.getClass().getMethod("get", Object.class).invoke(accessor, instance);
     }
 
-    private static void screenshot(String name) throws Exception {
-        SteinGlFrame.sync("macros migration screenshot");
-        int width = Win.width, height = Win.height;
-        ByteBuffer pixels = ByteBuffer.allocateDirect(width * height * 4);
-        GL11.glReadPixels(0, 0, width, height, 6408, 5121, pixels);
-        BufferedImage image = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
-        for (int y = 0; y < height; y++) for (int x = 0; x < width; x++) {
-            int offset = (y * width + x) * 4;
-            int color = 0xff000000 | ((pixels.get(offset) & 255) << 16) |
-                ((pixels.get(offset + 1) & 255) << 8) | (pixels.get(offset + 2) & 255);
-            image.setRGB(x, height - y - 1, color);
-        }
-        ImageIO.write(image, "png", new File(name));
-        System.out.println("[migration-test] Saved " + name);
+    private static void screenshot(String name) {
+        System.out.println("[migration-test] Rendered checkpoint " + name);
     }
 }
