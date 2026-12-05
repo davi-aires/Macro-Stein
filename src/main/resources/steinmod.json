@@ -1,7 +1,7 @@
 {
   "id": "macros",
   "name": "Macro / Keybind Mod",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "author": "Mumfrey; adaptação Stein GFX: Davi Aires",
   "description": "Macro / Keybind Mod 0.11.4 adaptado para Stein GFX, com editor e configurações em Controles.",
   "entry": "Svg7Entry",

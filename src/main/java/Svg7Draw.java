@@ -49,10 +49,24 @@ public final class Svg7Draw {
     private static void draw(Runnable action) {
         if (invert) Render.blend(Blend.INVERT, action); else action.run();
     }
-    public static void glEnableClipping(int x, int y, int farX, int farY) {
-        Render.clip(x, y, Math.max(0, farX-x), Math.max(0, farY-y));
+    public static void glEnableClipping(int left, int right, int top, int bottom) {
+        // The legacy keyboard uses two negative vertical bounds to disable clipping.
+        if (top < 0 && bottom < 0) {
+            Render.unclip();
+            return;
+        }
+        clipBounds(left, right, top, bottom);
     }
-    public static void glEnableVerticalClipping(int y, int farY) { glEnableClipping(0, y, Render.guiWidth(), farY); }
+    public static void glEnableVerticalClipping(int top, int bottom) {
+        clipBounds(0, Render.guiWidth(), top, Math.min(bottom, Render.guiHeight()));
+    }
+    private static void clipBounds(int left, int right, int top, int bottom) {
+        int x = Math.max(0, left), y = Math.max(0, top);
+        int maxX = Render.guiWidth(), maxY = Render.guiHeight();
+        int endX = right < 0 ? maxX : Math.min(right, maxX);
+        int endY = bottom < 0 ? maxY : Math.min(bottom, maxY);
+        Render.clip(x, y, Math.max(0, endX - x), Math.max(0, endY - y));
+    }
     public static void glDisableClipping() { Render.unclip(); }
     public static void uploadSkin(int target, int level, int x, int y, int w, int h, int format, int type, ByteBuffer rgba) {
         if (texture == null) return;

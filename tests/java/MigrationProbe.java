@@ -18,7 +18,7 @@ public final class MigrationProbe implements SteinMod {
     private boolean bindingShot, editorShot, overlayShot, controlsShot, itemPromptShot;
     public void onTickEnd() {
         ticks++;
-        if (ticks != 10 && ticks != 30 && ticks != 40 && ticks != 100 && ticks != 120 && ticks != 160 && ticks != 180 && ticks != 220) return;
+        if (ticks != 10 && ticks != 30 && ticks != 40 && ticks != 90 && ticks != 100 && ticks != 120 && ticks != 160 && ticks != 180 && ticks != 220) return;
         try {
             Class<?> mcClass = find("ave");
             Object mc = mcClass.getMethod("A").invoke(null);
@@ -52,6 +52,48 @@ public final class MigrationProbe implements SteinMod {
                 Object screen = mcClass.getField("m").get(mc);
                 if (!screen.getClass().getSimpleName().equals("GuiMacroBind")) throw new AssertionError("Button did not open Macro Settings");
                 System.out.println("[migration-test] Controls button opened Macros binding screen");
+            } else if (ticks == 90) {
+                Object screen = mcClass.getField("m").get(mc);
+                Class<?> clipping = find("com.mumfrey.liteloader.gl.GLClippingPlanes");
+                java.lang.reflect.Method clip = clipping.getMethod("glEnableClipping",
+                    int.class, int.class, int.class, int.class);
+                java.lang.reflect.Method unclip = clipping.getMethod("glDisableClipping");
+                java.lang.reflect.Method scissor = find("dev.xavier.stein.gfx.SteinGlTrack").getMethod("scissor");
+                try {
+                    clip.invoke(null, 0, 427, -1, -1);
+                    if (scissor.invoke(null) != null) throw new AssertionError("Keyboard should have no vertical clipping");
+                    clip.invoke(null, 5, 105, 20, 60);
+                    int[] bounds = (int[]) scissor.invoke(null);
+                    int scale = dev.xavier.stein.loader.api.Render.guiScale();
+                    if (bounds == null || bounds[2] != 100 * scale || bounds[3] != 40 * scale)
+                        throw new AssertionError("Legacy clipping rectangle lost its width or height");
+                } finally {
+                    unclip.invoke(null);
+                }
+                Object panel = declared(screen, "keyboardLayout");
+                java.lang.reflect.Method hit = panel.getClass().getMethod("getWidgetAt", int.class, int.class);
+                Class<?> widget = find("net.eq2online.macros.interfaces.ILayoutWidget");
+                int keyX = -1, keyY = -1;
+                search: for (int y = 24; y < 125; y += 2) {
+                    for (int x = 4; x < 180; x += 2) {
+                        Object key = hit.invoke(panel, x, y);
+                        if (key != null && ((Integer) widget.getMethod("getWidgetId").invoke(key)) == 30) {
+                            keyX = x; keyY = y; break search;
+                        }
+                    }
+                }
+                if (keyX < 0) throw new AssertionError("The A key is missing from the keyboard");
+                java.lang.reflect.Method press = screen.getClass().getDeclaredMethod("a", int.class, int.class, int.class);
+                java.lang.reflect.Method release = find("net.eq2online.macros.gui.shared.GuiScreenEx")
+                    .getDeclaredMethod("b", int.class, int.class, int.class);
+                press.setAccessible(true); release.setAccessible(true);
+                press.invoke(screen, keyX, keyY, 0);
+                release.invoke(screen, keyX, keyY, 0);
+                Object editor = mcClass.getField("m").get(mc);
+                if (!editor.getClass().getSimpleName().equals("GuiMacroEdit") || !Integer.valueOf(30).equals(declared(editor, "key")))
+                    throw new AssertionError("Clicking A did not open its binding editor: " + editor);
+                mcClass.getMethod("a", find("axu")).invoke(mc, screen);
+                System.out.println("[migration-test] Keyboard clipping verified and clicking A opened its editor");
             } else if (ticks == 100) {
                 File script = new File("migration-render-test.txt");
                 Files.write(script.toPath(), ("// SVG7 syntax, colors and selection\nSET(#svg7_migration,42);\nIF(#svg7_migration = 42);\n  SET(&message,\"Macros + Stein GFX\");\nENDIF;\n").getBytes(StandardCharsets.UTF_8));
@@ -151,6 +193,12 @@ public final class MigrationProbe implements SteinMod {
     private static Class<?> find(String name) throws ClassNotFoundException {
         ClassLoader loader = Thread.currentThread().getContextClassLoader();
         return Class.forName(name, true, loader);
+    }
+
+    private static Object declared(Object object, String name) throws Exception {
+        Field field = object.getClass().getDeclaredField(name);
+        field.setAccessible(true);
+        return field.get(object);
     }
 
     private static Object privateField(String name, Object instance) throws Exception {
